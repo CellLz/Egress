@@ -35,7 +35,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,t
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{min-width:0;padding:23px 25px 20px;background:var(--card);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow);position:relative;transition:border-color .2s,box-shadow .2s}
 .card[data-id="foreign"],.card[data-id="domestic"]{grid-column:1/-1}
-.card[data-state="error"][data-id="foreign"],.card[data-state="error"][data-id="domestic"]{border-color:var(--alert-line)}
+.card[data-state="error"][data-id="foreign"],.card[data-state="error"][data-id="domestic"],.card[data-state="error"][data-id="custom"]{border-color:var(--alert-line)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:17px}
 h2{margin:0;font-weight:650;font-size:16px;letter-spacing:-.015em}
 .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -103,33 +103,45 @@ h2{font-size:17px;letter-spacing:-.025em}
 .warning .en{color:inherit;opacity:.88;font-size:12px}
 .toolbar{flex-wrap:wrap}
 @media(max-width:720px){.card{padding:17px}.top{gap:8px}.retry{font-size:12px}.auto{font-size:12px}.controls{gap:8px}.subtitle .en{font-size:11px}.protocol .address{font-size:clamp(20px,5.7vw,30px)}.protocol[data-id="domestic6"] .address,.protocol[data-id="international6"] .address{font-size:clamp(18px,4.8vw,25px)}}
-/* 两类通用出口 + 三类专项分流：按检测用途组织，而非按接口数量组织。 */
+/* 通用出口两列；专项分流两列等高，指定节点独占一行。 */
 main{max-width:1240px}
 #cards{display:flex;flex-direction:column;gap:27px}
 .probe-section{min-width:0}
 .section-heading{display:flex;align-items:baseline;gap:9px;font-size:14px;font-weight:650;color:var(--muted);margin:0 2px 12px;letter-spacing:0}
 .section-heading span{font-size:12px;font-weight:500}
 .card-grid{display:grid;gap:14px;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
-.card-grid>.card{grid-column:auto;display:flex;flex-direction:column}
-.general-grid .group-results{grid-template-columns:minmax(0,1fr);gap:10px}
-.general-grid .group-results .protocol{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
-.general-grid .group-results[data-count="1"]{flex:1}
-.general-grid .group-results[data-count="1"] .protocol{align-content:center}
-.general-grid .protocol[data-id="international"] .address,.general-grid .protocol[data-id="domestic4"] .address{font-size:clamp(27px,3.2vw,36px)}
-.general-grid .protocol[data-id="international6"] .address,.general-grid .protocol[data-id="domestic6"] .address{font-size:clamp(18px,2.3vw,24px)}
-.special-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.special-grid>.card{padding:20px;min-height:216px}
-.special-grid .top{align-items:flex-start;margin-bottom:24px}
-.special-grid h2{font-size:16px;line-height:1.35}
-.special-grid .address{font-size:clamp(22px,2.65vw,32px);letter-spacing:-.055em}
-.special-grid .address[data-family="6"]{font-size:clamp(18px,2.1vw,23px);line-height:1.35}
-.special-grid .bottom{margin-top:auto;padding-top:14px}
-.special-grid .details,.special-grid .network{margin-bottom:6px}
-.special-grid .network:empty{margin-bottom:0}
-.special-grid .bottom{border-top:0;position:relative;margin-top:auto;padding-top:18px}
-.special-grid .bottom:before{content:"";position:absolute;left:0;right:0;top:6px;border-top:1px solid var(--line)}
-@media(max-width:1000px) and (min-width:721px){.special-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.special-grid>.card:last-child{grid-column:1/-1;min-height:0}.special-grid .address{font-size:30px}}
-@media(max-width:720px){#cards{gap:23px}.card-grid{grid-template-columns:minmax(0,1fr);gap:12px}.special-grid>.card{padding:18px;min-height:0}.special-grid .top{margin-bottom:17px}.special-grid .address{font-size:clamp(25px,7vw,32px)}.special-grid .address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}.general-grid .protocol[data-id="international"] .address,.general-grid .protocol[data-id="domestic4"] .address{font-size:clamp(26px,7vw,34px)}.general-grid .protocol[data-id="international6"] .address,.general-grid .protocol[data-id="domestic6"] .address{font-size:clamp(18px,4.8vw,24px)}}
+.card-grid>.card{grid-column:auto;display:flex;flex-direction:column;min-width:0;padding:22px 25px 21px}
+.card-grid>.card>.top{align-items:center;min-height:44px;margin-bottom:16px}
+.card-grid>.card h2{font-size:17px;line-height:1.35;min-width:0}
+.card-grid>.card>.top .retry,.card-grid>.card>.top .actions{flex:none}
+.general-grid .group-results{grid-template-columns:minmax(0,1fr);gap:10px;grid-auto-rows:1fr;flex:1}
+.general-grid .group-results[data-count="1"]{grid-auto-rows:auto}
+.group-results .protocol{display:flex;flex-direction:column;min-width:0;padding:17px 18px}
+.group-results .protocol .bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.group-results .protocol .asn{margin-bottom:12px}
+.group-results .protocol .top{min-height:18px;margin-bottom:10px;align-items:center}
+.group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address{font-size:clamp(27px,3.2vw,36px);line-height:1.22}
+.group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
+.special-grid>.card:not([data-id="custom"]){min-height:216px}
+.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(27px,3.2vw,36px)}
+.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
+.special-grid>.card:not([data-id="custom"])>.bottom{margin-top:auto;padding-top:13px;border-top:1px solid var(--line)}
+.special-grid>.card:not([data-id="custom"])>.asn{margin-bottom:19px}
+.special-grid>.card[data-id="custom"]{grid-column:1/-1}
+.special-grid>.card[data-id="custom"] .group-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.special-grid>.card[data-id="custom"] .group-results[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+@media(max-width:720px){
+ #cards{gap:23px}
+ .card-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .card-grid>.card{padding:17px;min-height:0}
+ .card-grid>.card>.top{margin-bottom:13px;min-height:32px}
+ .special-grid>.card:not([data-id="custom"]){min-height:0}
+ .special-grid>.card[data-id="custom"] .group-results{grid-template-columns:minmax(0,1fr);gap:10px}
+ .group-results .protocol{padding:15px}
+ .group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address,.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(26px,7vw,34px)}
+ .group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address,.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}
+}
+@media(max-width:360px){.card-grid>.card{padding:14px}.group-results .protocol{padding:12px}}
 </style>
 </head>
 <body>
@@ -149,6 +161,7 @@ main{max-width:1240px}
     <div id="special-cards" class="card-grid special-grid"></div>
   </section>
 </div>
+
 <footer><span>各接口由浏览器直接请求；归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测仅代表对应域名出口，不代表订阅权限。</span><span lang="en">Browser-side probes. Detected IPs are sent to third-party metadata services. Route-specific results reflect the tested host only, not subscription access.</span></footer>
 </main>
 <script>
@@ -175,8 +188,9 @@ const CONFIG = {
     { id: "chatgpt", title: "AIGC 出站 IP 检测", english:"AIGC Egress IP", url: "https://chatgpt.com/cdn-cgi/trace", type: "trace" },
     // 学术出口：仅测试该学术域名，避免备用域名命中其他分流规则。
     { id: "academic", title: "学术出站 IP 检测", english:"Academic Egress IP", url: "https://www.science.org/cdn-cgi/trace", type: "trace" },
-    // 指定节点独立使用此域名，可更换 URL 和 type。
-    { id: "custom", title: "指定节点 IP", english:"Custom Route IP", url: "https://4.ident.me", type: "text", family: 4 }
+    // 指定节点双栈：两个独立域名，可分别配置分流与 URL / type。
+    { id: "custom4", title: "指定节点 IPv4", english:"Custom Route IPv4", group:"custom", url: "https://4.ident.me", type: "text", family: 4 },
+    { id: "custom6", title: "指定节点 IPv6", english:"Custom Route IPv6", group:"custom", url: "https://6.ident.me", type: "text", family: 6 }
   ],
   // 查询的是已检测到的精确 IP，而不是地理查询服务器看到的另一个出口。
   // 只有归属地查询会依次尝试备用接口；不会替换检测到的 IP。
@@ -353,7 +367,7 @@ function bilingualHeading(tag,zh,en){
   const sub=elem("span","en",en);sub.lang="en";h.append(sub);return h;
 }
 const groups=new Map();
-const GROUP_LABELS={domestic:{zh:"国内 IP",en:"Domestic IP"},foreign:{zh:"国外 IP",en:"International IP"}};
+const GROUP_LABELS={domestic:{zh:"国内 IP",en:"Domestic IP"},foreign:{zh:"国外 IP",en:"International IP"},custom:{zh:"指定节点 IP",en:"Custom Route IP"}};
 for(const [id,labels] of Object.entries(GROUP_LABELS)){
   const targets=CONFIG.targets.filter(t=>t.group===id);if(!targets.length)continue;
   const card=elem("section","card");card.dataset.id=id;
@@ -369,7 +383,7 @@ for(const [id,labels] of Object.entries(GROUP_LABELS)){
     heading.append(elem("span","en","Possible network restriction · IPify unreachable"));
     message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功。可能受 GFW、分流异常或接口故障影响。"),elem("p","en","Both probes failed. Possible GFW filtering, routing or endpoint issue."));
   }else{
-    const heading=elem("strong","","国内出口暂不可用");heading.append(elem("span","en","Domestic probes unavailable"));
+    const heading=elem("strong","",id==="custom"?"指定节点出口暂不可用":"国内出口暂不可用");heading.append(elem("span","en",id==="custom"?"Custom route probes unavailable":"Domestic probes unavailable"));
     message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功，请检查网络后重测。"),elem("p","en","Both probes failed. Check the connection and retry."));
   }
   warning.append(icon,message);
@@ -435,7 +449,7 @@ for(const t of CONFIG.targets){
     finally{button.disabled=false;retry.disabled=false;v.busy=false;if(grouped)renderGroup(grouped)}
   };
   manual.append(links,input,button);card.append(manual);
-  if(grouped){if(!g.mounted){$("general-cards").append(g.card);g.mounted=true}g.diagBody.append(card);card.hidden=true}
+  if(grouped){if(!g.mounted){$(grouped==="custom"?"special-cards":"general-cards").append(g.card);g.mounted=true}g.diagBody.append(card);card.hidden=true}
   else $("special-cards").append(card);
   views.set(t.id,{card,status,warning,address,details,network,asn,manual,source,retry,button,busy:false,grouped});
   retry.onclick=()=>{geoCache=new Map();return check(t)};
