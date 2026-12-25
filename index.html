@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Egress — 公网 IP 与分流探针 | IP &amp; Routing Probe</title>
+<link rel="icon" type="image/png" sizes="180x180" href="./favicon.png">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD30lEQVR42u3du40UQRQF0N5WpwAmgggQmwABEMVaZICHhUcGaxEANgGQwEhEsBLmRoGHRsyH6V/Ve1XnmiB2m5nDfa96Z4a7F6/fDSLnMnoIBA6BQ+AQOAQOgUPgEDgEDoFDBA6BQ+AQOAQOgaPHfPz5DQ65KCOdDziKdkYuH3BUsJKFCBx1Vo0UPuCotoTG9wFHzeNJcB933rcS4eD6+P5Bc0imCoEjyjMd0AccgTogmg84Ns7K7SGUDwtp0B0iwooKR1wi1X0YK0YMHHwYK1YQOKwgxooRU3XEwMGHsWIFgSPXWTG4j5EM138pExaiOciAoycZe/91RjKkdxxkwEEGHGQMw7D/rY6RDOkRBxlwdCrD7XMyqsloEwcZW2Uio/AjvuZSC1/kREb5B33ZdXqZIBlRZLSDgww4yICDjAAy0uMgAw4y6mQiI9p1xvl8sIkMhdHOWCEDDjLgICOqjEw4smygC75dTBlpcCT6WevcbxpWRg4cuWTM+taRZQzx32WfUcYtFx+cRYLmSC3jymWkkBEaR3YZly4mi4y4ONqQcXpJiWQExdGSjOMLyyUj4kLanoy8GcmQBDjIgIMMOMiAg4zTfPh6aAPHREYBHz8+3cNBxq1dkoLLRIZquZQ6N8EalrHJwhHEykSGMRQFBxmJxtBIRlIrBQ7MIxktTZ+UOMjImNAvE2zgfkbq71gCR0vv89EcOkOKHGVTfwbB3Pxzwsz+E7jd75DOxdF2Z+zEZafbHrE+n6P5aXL8LMbvlYmM7P2x393SHv/r0K7Oug2eVsgwVrDQHGSUOjxrDiyMFSyMFTJizhTNoTA0BxmaAwvNEYvFhjJm7RAFXmOsOUIURsw3NcFRf46EfWskHIFY3P7FG3zfChkpCkNzYBEMx5dXb09/8fPvXxbPfnGcNXH6u499F0a0haMEjusyjvP8dHj55r5DFj02x/PTYdkfqU6k2zlSCMcCGREqpFZhxLwBP0WTUctHljlSsorc57BhFGyO9bVRsjywuJKN3w65lYy/efie43FcwyLgIdZYURj1jrJYzP0i0c4sW46VzWdK8MmyX2FcUlK4ojRHxDlytkvKDy84Qq8XdSeOhTTH4tnFJxhj4bSCRQsxVsgocpQdGrpD2jkLzUGGnQOLIGNl28lSbKYwUQjHVj7ivJ7UziFSBMf6f/Rqo+XmWPPsktHyzrF4/8Cir53j9uebjO6a478twgQcYqwIHAKHwCECh8AhcAgcAofAIXAIHAKHwCECh8AhcAgcAofAIXAIHAKHwCECh8AhcAgcAofAIXAIHAKHwCFwiMAhcAgcAodUyx940fFSvh7xNAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" sizes="180x180" href="./favicon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--muted:#68686f;--line:#e7e7eb;--blue:#0066cc;--blue-bg:#eaf4ff;--green:#187c48;--green-bg:#e7f5ed;--alert:#a33a13;--alert-bg:#fff1e8;--alert-line:#f2ceb8;--shadow:0 8px 28px #1d1d1f08}
+@media(prefers-color-scheme:dark){:root{--bg:#111113;--card:#1d1d20;--ink:#f5f5f7;--muted:#a7a7af;--line:#35353a;--blue:#8dc7ff;--blue-bg:#243950;--green:#7cd8a1;--green-bg:#213c30;--alert:#ffc098;--alert-bg:#452b21;--alert-line:#754a35;--shadow:0 6px 24px #0003}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:clamp(28px,6vw,74px) clamp(16px,4vw,40px) 36px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+h1{font-size:clamp(34px,5.5vw,56px);font-weight:700;line-height:1.08;letter-spacing:-.06em;margin:0}
+.subtitle{color:var(--muted);font-size:15px;margin:8px 0 0;letter-spacing:.02em}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:980px;padding:9px 15px;background:var(--blue-bg);color:var(--blue);font-size:13px;font-weight:600;transition:background .16s,transform .16s}
+button:hover:not(:disabled){filter:brightness(.95)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+#refresh{background:#0071e3;color:#fff;padding:11px 19px;white-space:nowrap}
+.auto{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.auto input{appearance:none;width:35px;height:21px;position:relative;background:#85858e;border-radius:20px;cursor:pointer;margin:0;transition:background .2s}
+.auto input:before{content:"";position:absolute;width:15px;height:15px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0003;transition:transform .2s}
+.auto input:checked{background:#30a65a}
+.auto input:checked:before{transform:translateX(14px)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px 0 16px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{min-width:0;padding:23px 25px 20px;background:var(--card);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow);position:relative;transition:border-color .2s,box-shadow .2s}
+.card[data-id="foreign"],.card[data-id="domestic"]{grid-column:1/-1}
+.card[data-state="error"][data-id="foreign"],.card[data-state="error"][data-id="domestic"]{border-color:var(--alert-line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin-bottom:17px}
+h2{margin:0;font-weight:650;font-size:16px;letter-spacing:-.015em}
+.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.retry{white-space:nowrap;padding:7px 12px}
+.source{color:var(--muted);font-size:12px;overflow-wrap:anywhere;text-decoration:none}
+.source:hover{color:var(--blue);text-decoration:underline}
+.address{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:clamp(24px,3.4vw,33px);line-height:1.22;font-weight:650;letter-spacing:-.055em;overflow-wrap:anywhere;margin:0 0 8px}
+.card[data-id="domestic6"] .address{font-size:clamp(18px,2.5vw,25px);line-height:1.35;letter-spacing:-.045em}
+.protocol[data-id="international"] .address,.protocol[data-id="domestic4"] .address{font-size:clamp(30px,4.6vw,40px)}
+.protocol[data-id="international6"] .address,.protocol[data-id="domestic6"] .address{font-size:clamp(20px,2.8vw,27px);line-height:1.35;letter-spacing:-.045em}
+.address[data-error="true"]{color:var(--alert);font-size:23px!important;letter-spacing:-.02em}
+.details{min-height:22px;color:var(--muted);overflow-wrap:anywhere}
+.network{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.network:empty{display:none}
+.asn{font-size:12px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:5px}
+.asn:empty{display:none}
+.special-grid .asn{margin-bottom:5px}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:19px;padding-top:13px;border-top:1px solid var(--line)}
+.status{font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.status[data-state="success"]{color:var(--green)}
+.status[data-state="error"]{color:var(--alert)}
+.status[data-state="loading"],.status[data-state="retry"]{color:var(--blue)}
+.status[data-state="loading"]:before,.status[data-state="retry"]:before{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.warning{display:flex;align-items:flex-start;gap:12px;padding:14px 15px;background:var(--alert-bg);border:1px solid var(--alert-line);border-radius:14px;color:var(--alert);margin:12px 0 4px}
+.warning-icon{font-size:22px;line-height:1.2;flex:none}
+.warning strong{display:block;font-size:15px;margin-bottom:3px}
+.warning p{margin:0;font-size:13px;line-height:1.5}
+.manual{margin-top:12px;font-size:13px;color:var(--muted)}
+.manual summary{cursor:pointer;color:var(--blue)}
+.manual textarea{width:100%;min-height:76px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);display:block;font:13px ui-monospace,monospace;resize:vertical}
+.manual .actions{margin-top:10px}
+footer{color:var(--muted);font-size:12px;margin:20px 2px 0;display:grid;gap:3px}
+[hidden]{display:none!important}
+@media(max-width:720px){main{padding:30px 18px 28px}header{align-items:flex-start;flex-direction:column;gap:18px;margin-bottom:22px}.controls{justify-content:space-between;width:100%}.card{padding:20px}.top{margin-bottom:13px}#cards{grid-template-columns:minmax(0,1fr);gap:12px}.card[data-id="foreign"]{grid-column:auto}.card[data-id="domestic6"] .address{font-size:clamp(18px,5.5vw,25px)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+/* Safari 安全区域、iPhone 横竖屏、iPad 及分屏视图 */
+html{-webkit-text-size-adjust:100%}
+main{padding-left:max(clamp(16px,4vw,40px),calc(env(safe-area-inset-left,0px) + 16px));padding-right:max(clamp(16px,4vw,40px),calc(env(safe-area-inset-right,0px) + 16px));padding-top:max(clamp(28px,6vw,74px),calc(env(safe-area-inset-top,0px) + 18px));padding-bottom:max(36px,calc(env(safe-area-inset-bottom,0px) + 20px))}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-icon{flex:none;width:64px;height:64px;border-radius:17px;box-shadow:0 5px 16px #12203128}
+.brand h1{font-weight:720;letter-spacing:-.055em}
+.group-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.group-results[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.protocol{min-width:0;background:var(--bg);border-radius:15px;padding:17px 18px}
+.protocol .top{min-height:18px;margin-bottom:10px}
+.protocol h3{font-size:13px;font-weight:650;color:var(--muted);margin:0}
+.protocol .bottom{margin-top:12px;padding-top:10px}
+.group-diagnostics{margin-top:14px;color:var(--muted);font-size:13px}
+.group-diagnostics summary{color:var(--blue);cursor:pointer}
+.group-diagnostics .protocol{margin-top:10px}
+.group-note{color:var(--muted);font-size:14px;padding:4px 0 8px}
+.auto input{-webkit-appearance:none}
+@media(max-width:720px){main{padding-left:max(14px,calc(env(safe-area-inset-left,0px) + 12px));padding-right:max(14px,calc(env(safe-area-inset-right,0px) + 12px));padding-top:max(24px,calc(env(safe-area-inset-top,0px) + 12px))}.brand-icon{width:54px;height:54px;border-radius:15px}.brand{gap:12px}.group-results{grid-template-columns:minmax(0,1fr);gap:10px}.card{padding:18px}.toolbar{flex-wrap:wrap;gap:4px 12px}.protocol{padding:15px}.manual textarea{font-size:16px}}
+@media(max-width:360px){.card{padding:14px}.protocol{padding:12px}.bottom{align-items:flex-start}.brand h1{font-size:34px}}
+@media(pointer:coarse){button.retry,#refresh,.auto{min-height:44px}.manual button{min-height:44px}.auto input{width:42px;height:25px}.auto input:before{width:19px;height:19px}.auto input:checked:before{transform:translateX(17px)}.manual summary,.group-diagnostics summary{padding:9px 0}.manual textarea{font-size:16px}}
+.en{display:block;font-size:11px;line-height:1.35;font-weight:500;color:var(--muted);letter-spacing:.01em;margin-top:3px}
+.subtitle .en{font-size:12px;margin-top:4px}
+h2{font-size:17px;letter-spacing:-.025em}
+.card{padding:22px 25px 21px}
+.group-results .protocol{border:1px solid var(--line);background:var(--bg)}
+.group-results .protocol .top{margin-bottom:11px}
+.protocol .address{font-variant-numeric:tabular-nums}
+.warning .en{color:inherit;opacity:.88;font-size:12px}
+.toolbar{flex-wrap:wrap}
+@media(max-width:720px){.card{padding:17px}.top{gap:8px}.retry{font-size:12px}.auto{font-size:12px}.controls{gap:8px}.subtitle .en{font-size:11px}.protocol .address{font-size:clamp(20px,5.7vw,30px)}.protocol[data-id="domestic6"] .address,.protocol[data-id="international6"] .address{font-size:clamp(18px,4.8vw,25px)}}
+/* 两类通用出口 + 三类专项分流：按检测用途组织，而非按接口数量组织。 */
+main{max-width:1240px}
+#cards{display:flex;flex-direction:column;gap:27px}
+.probe-section{min-width:0}
+.section-heading{display:flex;align-items:baseline;gap:9px;font-size:14px;font-weight:650;color:var(--muted);margin:0 2px 12px;letter-spacing:0}
+.section-heading span{font-size:12px;font-weight:500}
+.card-grid{display:grid;gap:14px;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card-grid>.card{grid-column:auto;display:flex;flex-direction:column}
+.general-grid .group-results{grid-template-columns:minmax(0,1fr);gap:10px}
+.general-grid .group-results .protocol{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.general-grid .group-results[data-count="1"]{flex:1}
+.general-grid .group-results[data-count="1"] .protocol{align-content:center}
+.general-grid .protocol[data-id="international"] .address,.general-grid .protocol[data-id="domestic4"] .address{font-size:clamp(27px,3.2vw,36px)}
+.general-grid .protocol[data-id="international6"] .address,.general-grid .protocol[data-id="domestic6"] .address{font-size:clamp(18px,2.3vw,24px)}
+.special-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.special-grid>.card{padding:20px;min-height:216px}
+.special-grid .top{align-items:flex-start;margin-bottom:24px}
+.special-grid h2{font-size:16px;line-height:1.35}
+.special-grid .address{font-size:clamp(22px,2.65vw,32px);letter-spacing:-.055em}
+.special-grid .address[data-family="6"]{font-size:clamp(18px,2.1vw,23px);line-height:1.35}
+.special-grid .bottom{margin-top:auto;padding-top:14px}
+.special-grid .details,.special-grid .network{margin-bottom:6px}
+.special-grid .network:empty{margin-bottom:0}
+.special-grid .bottom{border-top:0;position:relative;margin-top:auto;padding-top:18px}
+.special-grid .bottom:before{content:"";position:absolute;left:0;right:0;top:6px;border-top:1px solid var(--line)}
+@media(max-width:1000px) and (min-width:721px){.special-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.special-grid>.card:last-child{grid-column:1/-1;min-height:0}.special-grid .address{font-size:30px}}
+@media(max-width:720px){#cards{gap:23px}.card-grid{grid-template-columns:minmax(0,1fr);gap:12px}.special-grid>.card{padding:18px;min-height:0}.special-grid .top{margin-bottom:17px}.special-grid .address{font-size:clamp(25px,7vw,32px)}.special-grid .address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}.general-grid .protocol[data-id="international"] .address,.general-grid .protocol[data-id="domestic4"] .address{font-size:clamp(26px,7vw,34px)}.general-grid .protocol[data-id="international6"] .address,.general-grid .protocol[data-id="domestic6"] .address{font-size:clamp(18px,4.8vw,24px)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><img class="brand-icon" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD30lEQVR42u3du40UQRQF0N5WpwAmgggQmwABEMVaZICHhUcGaxEANgGQwEhEsBLmRoGHRsyH6V/Ve1XnmiB2m5nDfa96Z4a7F6/fDSLnMnoIBA6BQ+AQOAQOgUPgEDgEDoFDBA6BQ+AQOAQOgaPHfPz5DQ65KCOdDziKdkYuH3BUsJKFCBx1Vo0UPuCotoTG9wFHzeNJcB933rcS4eD6+P5Bc0imCoEjyjMd0AccgTogmg84Ns7K7SGUDwtp0B0iwooKR1wi1X0YK0YMHHwYK1YQOKwgxooRU3XEwMGHsWIFgSPXWTG4j5EM138pExaiOciAoycZe/91RjKkdxxkwEEGHGQMw7D/rY6RDOkRBxlwdCrD7XMyqsloEwcZW2Uio/AjvuZSC1/kREb5B33ZdXqZIBlRZLSDgww4yICDjAAy0uMgAw4y6mQiI9p1xvl8sIkMhdHOWCEDDjLgICOqjEw4smygC75dTBlpcCT6WevcbxpWRg4cuWTM+taRZQzx32WfUcYtFx+cRYLmSC3jymWkkBEaR3YZly4mi4y4ONqQcXpJiWQExdGSjOMLyyUj4kLanoy8GcmQBDjIgIMMOMiAg4zTfPh6aAPHREYBHz8+3cNBxq1dkoLLRIZquZQ6N8EalrHJwhHEykSGMRQFBxmJxtBIRlIrBQ7MIxktTZ+UOMjImNAvE2zgfkbq71gCR0vv89EcOkOKHGVTfwbB3Pxzwsz+E7jd75DOxdF2Z+zEZafbHrE+n6P5aXL8LMbvlYmM7P2x393SHv/r0K7Oug2eVsgwVrDQHGSUOjxrDiyMFSyMFTJizhTNoTA0BxmaAwvNEYvFhjJm7RAFXmOsOUIURsw3NcFRf46EfWskHIFY3P7FG3zfChkpCkNzYBEMx5dXb09/8fPvXxbPfnGcNXH6u499F0a0haMEjusyjvP8dHj55r5DFj02x/PTYdkfqU6k2zlSCMcCGREqpFZhxLwBP0WTUctHljlSsorc57BhFGyO9bVRsjywuJKN3w65lYy/efie43FcwyLgIdZYURj1jrJYzP0i0c4sW46VzWdK8MmyX2FcUlK4ojRHxDlytkvKDy84Qq8XdSeOhTTH4tnFJxhj4bSCRQsxVsgocpQdGrpD2jkLzUGGnQOLIGNl28lSbKYwUQjHVj7ivJ7UziFSBMf6f/Rqo+XmWPPsktHyzrF4/8Cir53j9uebjO6a478twgQcYqwIHAKHwCECh8AhcAgcAofAIXAIHAKHwCECh8AhcAgcAofAIXAIHAKHwCECh8AhcAgcAofAIXAIHAKHwCFwiMAhcAgcAodUyx940fFSvh7xNAAAAABJRU5ErkJggg==" alt="" width="64" height="64"><div><h1>Egress</h1><p class="subtitle">公网 IP · 分流探针 <span class="en" lang="en">Public IP &amp; Routing Probe</span></p></div></div>
+  <div class="controls"><label class="auto"><input id="auto" type="checkbox" role="switch">自动刷新 · Auto</label><button id="refresh" type="button">全部重测 · Refresh all</button></div>
+</header>
+<div class="toolbar"><span id="updated">正在检测 · Probing</span><span id="countdown" aria-live="off"></span></div>
+<div id="cards" aria-live="polite">
+  <section class="probe-section" aria-labelledby="general-heading">
+    <h2 class="section-heading" id="general-heading">通用出口 <span lang="en">General egress</span></h2>
+    <div id="general-cards" class="card-grid general-grid"></div>
+  </section>
+  <section class="probe-section" aria-labelledby="special-heading">
+    <h2 class="section-heading" id="special-heading">专项分流 <span lang="en">Route-specific probes</span></h2>
+    <div id="special-cards" class="card-grid special-grid"></div>
+  </section>
+</div>
+<footer><span>各接口由浏览器直接请求；归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测仅代表对应域名出口，不代表订阅权限。</span><span lang="en">Browser-side probes. Detected IPs are sent to third-party metadata services. Route-specific results reflect the tested host only, not subscription access.</span></footer>
+</main>
+<script>
+"use strict";
+/* ===================== 用户配置区 =====================
+ * 国内项目可配置 fallbacks，仅接受相应地址类型，显示实际成功的域名。
+ * type: ipip (IPIP JSON), json (普通 JSON: ip 字段),
+ *       renfei (RenFei JSON), trace (Cloudflare cdn-cgi/trace), text (纯文本 IP)
+ * 自定义 JSON 可设置 ipPath: "data.ip"；如需解析归属地可指定 parse 函数。
+ * 所有检测地址必须 HTTPS、允许跨域读取 (CORS)，且响应直接包含请求出口 IP。
+ * 不支持通过普通网页内容、图片请求或 no-cors 响应推断 IP。
+ */
+const CONFIG = {
+  timeoutMs: 6500,
+  retryDelayMs: 2500, // 失败后等待并自动重试一次
+  autoRefreshMs: 120000, // 自动刷新间隔（毫秒）
+  targets: [
+    { id: "domestic4", title: "国内 IPv4", english:"Domestic IPv4", group:"domestic", url: "https://myip4.ipip.net/json", type: "ipip", family: 4,
+      fallbacks: [{url:"https://ipv4.renfei.net",type:"renfei"}] },
+    { id: "domestic6", title: "国内 IPv6", english:"Domestic IPv6", group:"domestic", url: "https://ipv6.renfei.net", type: "renfei", family: 6,
+      fallbacks: [{url:"https://myip6.ipip.net/json",type:"ipip"},{url:"https://myip.ipip.net/json",type:"ipip"}] },
+    { id: "international", title: "国外 IPv4", english:"International IPv4", url: "https://api.ipify.org?format=json", type: "json", family: 4, group:"foreign" },
+    { id: "international6", title: "国外 IPv6", english:"International IPv6", url: "https://api6.ipify.org?format=json", type: "json", family: 6, group:"foreign" },
+    { id: "chatgpt", title: "AIGC 出站 IP 检测", english:"AIGC Egress IP", url: "https://chatgpt.com/cdn-cgi/trace", type: "trace" },
+    // 学术出口：仅测试该学术域名，避免备用域名命中其他分流规则。
+    { id: "academic", title: "学术出站 IP 检测", english:"Academic Egress IP", url: "https://www.science.org/cdn-cgi/trace", type: "trace" },
+    // 指定节点独立使用此域名，可更换 URL 和 type。
+    { id: "custom", title: "指定节点 IP", english:"Custom Route IP", url: "https://4.ident.me", type: "text", family: 4 }
+  ],
+  // 查询的是已检测到的精确 IP，而不是地理查询服务器看到的另一个出口。
+  // 只有归属地查询会依次尝试备用接口；不会替换检测到的 IP。
+  geo: [
+    { url: "https://api.ip.sb/geoip/{ip}", type: "ipsb" },
+    { url: "https://api.ipapi.is/?q={ip}", type: "ipapiis" }
+  ]
+};
+/* ===================== 配置结束 ===================== */
+
+const $ = id => document.getElementById(id);
+const names = typeof Intl.DisplayNames==="function" ? new Intl.DisplayNames(["zh-CN"], {type:"region",fallback:"none"}) : null;
+const namesEn = typeof Intl.DisplayNames==="function" ? new Intl.DisplayNames(["en"],{type:"region",fallback:"none"}) : null;
+function countryName(code) {
+  code = String(code || "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code) || ["XX","T1","ZZ"].includes(code)) return "";
+  try {
+    const zh=names?.of(code)||({CN:"中国",JP:"日本",US:"美国",KR:"韩国",SG:"新加坡",HK:"中国香港",TW:"中国台湾",GB:"英国",DE:"德国"})[code]||code;
+    const en=namesEn?.of(code)||code;
+    return zh===en?zh:zh+" / "+en;
+  } catch { return code; }
+}
+function normalizedIP(raw) {
+  const ip = String(raw ?? "").trim();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
+    const parts = ip.split(".");
+    if (parts.every(x => +x <= 255 && String(+x) === x)) return ip;
+  }
+  if (ip.includes(":") && /^[0-9a-f:.]+$/i.test(ip)) {
+    try { const h = new URL("https://["+ip+"]/").hostname; return h.slice(1,-1).toLowerCase(); }
+    catch {}
+  }
+  throw new Error("响应中没有有效 IP · Invalid IP response");
+}
+function string(value) { return typeof value === "string" ? value.trim() : ""; }
+function unique(values) { return [...new Set(values.map(string).filter(Boolean))]; }
+function trace(raw) {
+  const values = Object.fromEntries(raw.trim().split(/\r?\n/).filter(line => /^[a-z_]+=/.test(line)).map(line => {
+    const n = line.indexOf("="); return [line.slice(0,n),line.slice(n+1).trim()];
+  }));
+  return {ip:normalizedIP(values.ip), loc:values.loc, traceHost:string(values.h)};
+}
+function assertFamily(result,t) {
+  if(t.family && (result.ip.includes(":") ? 6 : 4)!==t.family)
+    throw new Error("接口返回了 IPv"+(result.ip.includes(":")?6:4)+"，无法确认 IPv"+t.family+" 出口 / Protocol mismatch");
+  return result;
+}
+function parseTarget(raw, t) {
+  if (typeof t.parse === "function") {
+    const data = t.parse(raw);
+    return {...data, ip:normalizedIP(data.ip)};
+  }
+  if (t.type === "trace") return trace(raw);
+  if (t.type === "text") return {ip:normalizedIP(raw)};
+  if(t.type==="renfei"){
+    let j;
+    try{j=JSON.parse(raw)}catch{
+      const ip=raw.match(/^IP:\s*([a-f0-9:.]+)/im)?.[1]||raw.trim();
+      return {ip:normalizedIP(ip)};
+    }
+    const l=j.location||{};
+    return {ip:normalizedIP(j.clientIP||j.ip),location:unique([countryName(l.countryCode)||l.countryName,l.region,l.city]).join(" · "),network:string(l.line||l.isp)};
+  }
+  const j = JSON.parse(raw);
+  if (t.type === "ipip") {
+    if (j.ret !== undefined && j.ret !== "ok") throw new Error("IPIP 接口返回错误 · IPIP error");
+    const location = Array.isArray(j.data?.location) ? j.data.location : [];
+    return {ip:normalizedIP(j.data?.ip), location:unique(location.slice(0,4)).join(" · "), network:unique(location.slice(4)).join(" · ")};
+  }
+  const ip = (t.ipPath || "ip").split(".").reduce((obj,key)=>obj?.[key],j);
+  return {ip:normalizedIP(ip)};
+}
+function normalizedASN(value) {
+  const match=String(value??"").trim().match(/^(?:AS\s*)?(\d+)$/i);
+  if(!match)return "";
+  const n=Number(match[1]);
+  return Number.isSafeInteger(n)&&n>0&&n<=4294967295?"AS"+n:"";
+}
+function parseGeo(raw, type, ip) {
+  const j = JSON.parse(raw);
+  // 严格核对返回 IP，防止 API 忽略参数并返回查询请求自身的出口。
+  if (normalizedIP(j.ip) !== ip) throw new Error("归属地接口返回了不同 IP · Geo IP mismatch");
+  let loc, network, asn, asnOrg;
+  if (type === "ipsb") {
+    loc = [countryName(j.country_code) || j.country,j.region,j.city];
+    network = j.isp || j.organization || j.asn_organization;
+    asn=normalizedASN(j.asn);asnOrg=string(j.asn_organization);
+  } else if (type === "ipapiis") {
+    // 同时兼容匿名接口的扁平字段和旧版/完整接口的嵌套对象。
+    const compact=typeof j.asn==="string"?j.asn.trim().match(/^AS(\d+)(?:\s+(.+))?$/i):null;
+    loc = [countryName(j.location?.country_code || j.country_code) || j.location?.country || j.country,j.location?.state || j.region,j.location?.city || j.city];
+    network = string(j.company)||j.company?.name||j.asn?.org||compact?.[2];
+    asn=normalizedASN(j.asn?.asn??compact?.[1]??j.asn);asnOrg=string(j.asn?.org||compact?.[2]);
+  } else { throw new Error("未知归属地解析器 · Unknown geo parser"); }
+  const result = {location:unique(loc).join(" · "), network:string(network), asn, asnOrg};
+  if (!result.location && !result.network && !result.asn && !result.asnOrg) throw new Error("无归属地数据 · No geo data");
+  return result;
+}
+async function fetchText(url,type) {
+  if (new URL(url).protocol !== "https:") throw new Error("检测接口必须使用 HTTPS · HTTPS required");
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(), CONFIG.timeoutMs);
+  try {
+    // 不随意添加随机 query，避免破坏 IPIP 的 CORS 响应。
+    const res = await fetch(url,{mode:"cors",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",redirect:"follow",signal:ctl.signal,
+      ...(type==="renfei"?{headers:{Accept:"application/json"}}:{})});
+    if(res.url && new URL(res.url).origin!==new URL(url).origin)throw new Error("接口跳转到其他域名，无法确认分流出口 · Redirected to a different domain");
+    if (!res.ok) throw new Error("HTTP "+res.status);
+    return await res.text();
+  } catch (e) {
+    if(e.name==="AbortError") throw new Error("请求超时 · Timeout");
+    if(e instanceof TypeError) throw new Error("网络、跨域或接口限制 · Network, CORS or endpoint error");
+    throw e;
+  } finally {clearTimeout(timer);}
+}
+let geoCache = new Map();
+function lookupGeo(ip) {
+  if (!geoCache.has(ip)) geoCache.set(ip,(async ()=>{
+    const merged={location:"",network:"",asn:"",asnOrg:""};
+    for (const provider of CONFIG.geo) {
+      try {
+        // 始终传入目标已返回的 IP，而非获取归属地查询请求的出口。
+        const raw = await fetchText(provider.url.replace("{ip}",ip));
+        const item=parseGeo(raw,provider.type,ip);
+        for(const key of ["location","network"])if(!merged[key])merged[key]=item[key]||"";
+        // 保持 ASN 与其机构成对，避免将不同数据库的冲突 ASN 混合。
+        if(!merged.asn && item.asn){merged.asn=item.asn;merged.asnOrg=item.asnOrg||"";}
+        else if(merged.asn && merged.asn===item.asn && !merged.asnOrg)merged.asnOrg=item.asnOrg||"";
+        if(merged.location && merged.network && merged.asn && merged.asnOrg)break;
+      }catch{}
+    }
+    return merged;
+  })());
+  return geoCache.get(ip);
+}
+function elem(tag,cls,txt) {
+  const node=document.createElement(tag);
+  if(cls) node.className=cls;
+  if(txt!==undefined) node.textContent=txt;
+  return node;
+}
+const views=new Map();
+const makeLink=(text,url)=>{
+  const a=elem("a","source",text);
+  a.href=url;a.rel="noopener noreferrer";a.target="_blank";return a;
+};
+function region(code){
+  const c=string(code).toUpperCase();
+  return /^[A-Z]{2}$/.test(c)?[countryName(c),c].filter(Boolean).join(" · "):"地区未返回 · Region unavailable";
+}
+function candidates(t){
+  return [t,...(t.fallbacks||[]).map(p=>({...t,...p}))];
+}
+function state(v,name,label){
+  v.card.dataset.state=name;v.status.dataset.state=name;v.status.textContent=label;
+  if(v.grouped)renderGroup(v.grouped);
+}
+function sourceLabel(v,p){
+  v.source.href=p.url;v.source.textContent=new URL(p.url).hostname+" ↗";
+}
+function importResult(raw,t){
+  let last;
+  for(const p of candidates(t)){
+    try{return {result:assertFamily(parseTarget(raw,p),p),provider:p}}
+    catch(e){last=e}
+  }
+  // IPIP 网页可能显示普通文本；也允许手动粘贴裸 IP。
+  const match=raw.trim().match(/^当前\s*IP[：:]\s*([a-f0-9:.]+)(?:\s+.*)?$/i);
+  try{return {result:assertFamily({ip:normalizedIP(match?.[1]||raw)},t),provider:null}}
+  catch{throw last||new Error("无法解析有效地址 · Invalid address")}
+}
+function bilingualHeading(tag,zh,en){
+  const h=elem(tag,"",zh);
+  const sub=elem("span","en",en);sub.lang="en";h.append(sub);return h;
+}
+const groups=new Map();
+const GROUP_LABELS={domestic:{zh:"国内 IP",en:"Domestic IP"},foreign:{zh:"国外 IP",en:"International IP"}};
+for(const [id,labels] of Object.entries(GROUP_LABELS)){
+  const targets=CONFIG.targets.filter(t=>t.group===id);if(!targets.length)continue;
+  const card=elem("section","card");card.dataset.id=id;
+  const top=elem("div","top"),retry=elem("button","retry","重测 · Retry");
+  retry.type="button";retry.setAttribute("aria-label",labels.zh+" 重测 / Retry "+labels.en);
+  top.append(bilingualHeading("h2",labels.zh,labels.en),retry);
+  const note=elem("div","group-note","正在检测出口 · Probing…"),results=elem("div","group-results");
+  const warning=elem("div","warning");warning.hidden=true;warning.setAttribute("role","status");
+  const icon=elem("span","warning-icon","⚠");icon.setAttribute("aria-hidden","true");
+  const message=elem("div");
+  if(id==="foreign"){
+    const heading=elem("strong","","疑似网络受限 · IPify 无法访问");
+    heading.append(elem("span","en","Possible network restriction · IPify unreachable"));
+    message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功。可能受 GFW、分流异常或接口故障影响。"),elem("p","en","Both probes failed. Possible GFW filtering, routing or endpoint issue."));
+  }else{
+    const heading=elem("strong","","国内出口暂不可用");heading.append(elem("span","en","Domestic probes unavailable"));
+    message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功，请检查网络后重测。"),elem("p","en","Both probes failed. Check the connection and retry."));
+  }
+  warning.append(icon,message);
+  const diagnostics=elem("details","group-diagnostics");diagnostics.hidden=true;
+  const diagBody=elem("div");diagnostics.append(elem("summary","","接口与手动导入 · Endpoints & manual import"),diagBody);
+  card.append(top,note,results,warning,diagnostics);
+  groups.set(id,{id,targets,card,retry,note,results,warning,diagnostics,diagBody,mounted:false});
+  retry.onclick=()=>refreshGroup(id);
+}
+function renderGroup(id){
+  const g=groups.get(id);if(!g)return;
+  const list=g.targets.map(t=>views.get(t.id)).filter(Boolean);if(list.length!==g.targets.length)return;
+  const available=list.filter(v=>["success","manual"].includes(v.card.dataset.state));
+  const loading=list.some(v=>v.busy||!v.card.dataset.state||["loading","retry"].includes(v.card.dataset.state));
+  const allFailed=list.every(v=>v.card.dataset.state==="error");
+  g.retry.disabled=loading;g.retry.textContent=loading?"检测中 · Probing":"重测 · Retry";
+  g.results.dataset.count=String(available.length);g.results.hidden=!available.length;
+  g.note.hidden=available.length>0||allFailed;
+  g.warning.hidden=!allFailed;g.diagnostics.hidden=!allFailed;
+  if(!allFailed)g.diagnostics.open=false;
+  g.card.dataset.state=allFailed?"error":available.length?"success":"loading";
+  for(const v of list){
+    const ok=available.includes(v);
+    if(ok){if(v.card.parentNode!==g.results)g.results.append(v.card);v.card.hidden=false;}
+    else{if(v.card.parentNode!==g.diagBody)g.diagBody.append(v.card);v.card.hidden=!allFailed;}
+  }
+  g.results.append(...available.map(v=>v.card));
+}
+async function refreshGroup(id){
+  const g=groups.get(id);if(!g||g.retry.disabled)return;
+  g.diagnostics.open=false;geoCache=new Map();
+  await Promise.allSettled(g.targets.map(check));renderGroup(id);
+}
+for(const t of CONFIG.targets){
+  const grouped=t.group;const g=groups.get(grouped);
+  const card=elem("section",grouped?"protocol":"card"),top=elem("div","top"),actions=elem("div","actions");
+  card.dataset.id=t.id;
+  const source=makeLink(new URL(t.url).hostname+" ↗",t.url);
+  const retry=elem("button","retry","重测 · Retry");retry.type="button";retry.setAttribute("aria-label","重测 "+t.title+" / Retry "+(t.english||t.title));
+  actions.append(retry);top.append(grouped?elem("h3","","IPv"+t.family):bilingualHeading("h2",t.title,t.english||"IP probe"));
+  if(!grouped)top.append(actions);
+  const address=elem("div","address","—"),details=elem("div","details"),network=elem("div","network"),asn=elem("div","asn");
+  const status=elem("span","status","待检测 · Pending");
+  const bottom=elem("div","bottom");bottom.append(status,source);
+  const warning=elem("div","warning");warning.hidden=true;
+  card.append(top,address,details,network,asn,bottom);
+  const manual=elem("details","manual");manual.hidden=true;
+  manual.append(elem("summary","","手动导入 · Manual import"));
+  const links=elem("div","actions");links.style.justifyContent="flex-start";
+  for(const p of candidates(t))links.append(makeLink(new URL(p.url).hostname+" ↗",p.url));
+  const input=elem("textarea");input.placeholder="复制原始返回或 IP 地址 / Paste response or IP";
+  input.setAttribute("aria-label",t.title+" 原始结果 / Raw response");
+  const button=elem("button","","读取 · Read");button.type="button";
+  button.onclick=async()=>{
+    const v=views.get(t.id);if(v.busy)return;
+    button.disabled=true;retry.disabled=true;v.busy=true;
+    try{
+      const {result}=importResult(input.value,t);
+      v.round=Symbol();geoCache.delete(result.ip);
+      await showResult(t,result,"手动导入 · Manual · ");
+      state(v,"manual","手动导入 · Manual");manual.open=false;input.value="";
+    }catch(e){details.textContent=e.message||"请检查原始结果 · Check response"}
+    finally{button.disabled=false;retry.disabled=false;v.busy=false;if(grouped)renderGroup(grouped)}
+  };
+  manual.append(links,input,button);card.append(manual);
+  if(grouped){if(!g.mounted){$("general-cards").append(g.card);g.mounted=true}g.diagBody.append(card);card.hidden=true}
+  else $("special-cards").append(card);
+  views.set(t.id,{card,status,warning,address,details,network,asn,manual,source,retry,button,busy:false,grouped});
+  retry.onclick=()=>{geoCache=new Map();return check(t)};
+}
+for(const id of groups.keys())renderGroup(id);
+async function showResult(t,result,prefix=""){
+  const v=views.get(t.id), round=v.round;
+  if(result.traceHost && result.traceHost!==new URL(t.url).hostname)throw new Error("trace 域名不一致 · Trace host mismatch");
+  v.address.textContent=result.ip||"未返回 IP · No IP";v.address.dataset.error="false";v.address.dataset.family=result.ip?.includes(":")?"6":"4";
+  const location=t.type==="trace"&&result.loc?region(result.loc):result.location;
+  v.details.textContent=prefix+(location||"查询归属地… · Looking up location…");
+  v.network.textContent=result.network?("运营商 / Network · "+result.network):"查询网络信息… · Looking up network…";
+  v.asn.textContent="ASN · …";
+  // 所有成功的 IP 都查询 ASN，包括已有国家或运营商的国内及 trace 接口。
+  const geo=await lookupGeo(result.ip);
+  if(round!==v.round)return;
+  v.details.textContent=prefix+(location||geo?.location||"归属地暂不可用 · Location unavailable");
+  const network=result.network||geo?.network||"";
+  v.network.textContent=network?("运营商 / Network · "+network):"运营商/机构未获取 · Network unavailable";
+  const targetASN=normalizedASN(result.asn);
+  const effectiveASN=targetASN||geo?.asn;
+  const asnOrg=string(result.asnOrg)||(!targetASN||targetASN===geo?.asn?geo?.asnOrg:"");
+  v.asn.textContent=effectiveASN?effectiveASN+(asnOrg&&asnOrg.toLowerCase()!==network.toLowerCase()?" · "+asnOrg:""):"ASN · 暂未获取 / Unavailable";
+}
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+async function check(t){
+  const v=views.get(t.id);if(v.busy)return v.pending;
+  v.busy=true;v.retry.disabled=true;v.retry.textContent="检测中… · Probing…";v.button.disabled=true;
+  v.round=Symbol();state(v,"loading","正在检测 · Probing");
+  v.address.textContent="检测中… · Probing…";v.address.dataset.error="false";delete v.address.dataset.family;v.details.textContent="";v.network.textContent="";v.asn.textContent="";
+  v.manual.hidden=true;v.manual.open=false;v.warning.hidden=true;
+  sourceLabel(v,t);
+  v.pending=(async()=>{
+    let errors=[];
+    try{
+      for(let attempt=0;attempt<2;attempt++){
+        if(attempt){
+          state(v,"retry","正在自动重试 · Retrying");
+          v.details.textContent="首次检测失败，稍后自动重试… · First attempt failed; retrying…";
+          await delay(CONFIG.retryDelayMs);
+          v.details.textContent="";
+        }
+        errors=[];
+        for(const p of candidates(t)){
+          sourceLabel(v,p);
+          try{
+            const result=assertFamily(parseTarget(await fetchText(p.url,p.type),p),p);
+            await showResult(t,result);
+            state(v,"success","检测成功 · Success");
+            v.warning.hidden=true;
+            return;
+          }catch(e){errors.push(new URL(p.url).hostname+"："+e.message)}
+        }
+      }
+      sourceLabel(v,t);
+      v.address.textContent="未能读取 · Unavailable";
+      v.address.dataset.error="true";
+      v.details.textContent=errors.join("；");v.manual.hidden=false;
+      state(v,"error","两次检测失败 · Failed twice");
+
+    }finally{
+      v.busy=false;v.retry.disabled=false;v.retry.textContent="重测 · Retry";v.button.disabled=false;if(v.grouped)renderGroup(v.grouped);
+    }
+  })();
+  return v.pending;
+}
+let nextRefresh=Date.now()+CONFIG.autoRefreshMs;
+const auto=$("auto");
+try{auto.checked=localStorage.getItem("ip-route-auto")==="on"}catch{}
+function scheduleNext(){nextRefresh=Date.now()+CONFIG.autoRefreshMs}
+function updateCountdown(){
+  if(!auto.checked){$("countdown").textContent="自动刷新已关闭 · Auto refresh off";return}
+  if(document.hidden){$("countdown").textContent="后台暂停刷新 · Paused in background";return}
+  if($("refresh").disabled){$("countdown").textContent="正在更新… · Updating…";return}
+  if([...groups.values()].some(g=>g.diagnostics.open)||[...views.values()].some(v=>!v.card.hidden&&v.manual.open||v.busy)){
+    $("countdown").textContent="等待当前操作完成 · Waiting for current action";return;
+  }
+  const seconds=Math.max(0,Math.ceil((nextRefresh-Date.now())/1000));
+  $("countdown").textContent=seconds?"下次 / Next · "+seconds+"s":"即将刷新 · Refreshing soon";
+  if(!seconds)refresh();
+}
+async function refresh(){
+  const button=$("refresh");if(button.disabled)return;
+  button.disabled=true;button.textContent="检测中… · Probing…";$("updated").textContent="正在更新全部结果 · Updating all";
+  geoCache=new Map();
+  updateCountdown();
+  try{
+    for(const g of groups.values())g.diagnostics.open=false;
+    await Promise.allSettled(CONFIG.targets.map(check));
+    $("updated").textContent="上次 / Updated · "+new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  }finally{button.disabled=false;button.textContent="全部重测 · Refresh all";scheduleNext();updateCountdown()}
+}
+auto.addEventListener("change",()=>{
+  try{localStorage.setItem("ip-route-auto",auto.checked?"on":"off")}catch{}
+  scheduleNext();updateCountdown();
+});
+document.addEventListener("visibilitychange",updateCountdown);
+$("refresh").addEventListener("click",refresh);
+setInterval(updateCountdown,1000);
+refresh();
+</script>
+</body>
+</html>
