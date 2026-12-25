@@ -2,13 +2,13 @@
 
 公网 IP · 分流探针 / Public IP & Routing Probe
 
-轻量、无广告、纯静态的个人出口 IP 检测工具。所有探针都由当前浏览器直接请求目标网站，用于观察本地代理、直连及专项分流规则的实际效果。不需要后端、Worker、数据库、API 密钥或前端框架。
+轻量、无广告、纯静态的个人出口 IP 检测工具。所有探针都由当前浏览器直接请求目标网站，用于观察本地代理、直连及专项分流规则的实际效果。Egress 网页本身不需要后端、Worker、数据库、API 密钥或前端框架；国内 IP 探针调用独立部署的 ESA 边缘函数。
 
 A lightweight, bilingual, browser-side IP and routing probe with no backend or build dependencies.
 
 ## 功能 / Features
 
-- 国内与国外出口分别支持 IPv4 / IPv6；只显示成功的协议，两个协议均失败时提供错误提示及手动导入。
+- 国内出口使用自建 ESA 双栈接口，自动显示浏览器实际使用的 IPv4 或 IPv6；国外及指定节点仍分别独立检测两种协议。检测失败时提供错误提示及手动导入。
 - 三个独立的专项探针：AIGC、学术、指定节点。
 - 每个成功检测到的 IP 查询归属地、运营商/网络机构、ASN；ASN 所属机构不同时额外显示。
 - 对 AIGC 与学术探针，优先展示目标网站 Cloudflare trace 返回的国家地区。
@@ -33,15 +33,17 @@ egress/
 
 | 检测项目 | 默认地址 | 备用地址 |
 | --- | --- | --- |
-| 国内 IPv4 | `https://myip4.ipip.net/json` | `https://ipv4.renfei.net` |
-| 国内 IPv6 | `https://ipv6.renfei.net` | `https://myip6.ipip.net/json`、`https://myip.ipip.net/json` |
+| 国内 IP（双栈，实际连接协议） | `https://ip-check.hsinyaoliu.top` | 无 |
 | 国外 IPv4 | `https://api.ipify.org?format=json` | 无 |
 | 国外 IPv6 | `https://api6.ipify.org?format=json` | 无 |
 | AIGC | `https://chatgpt.com/cdn-cgi/trace` | 无 |
 | 学术 | `https://www.science.org/cdn-cgi/trace` | 无 |
-| 指定节点 | `https://4.ident.me` | 无 |
+| 指定节点 IPv4 | `https://4.ident.me` | 无 |
+| 指定节点 IPv6 | `https://6.ident.me` | 无 |
 
 归属地与 ASN 数据：优先 `https://api.ip.sb/geoip/{ip}`，缺失时尝试 `https://api.ipapi.is/?q={ip}`。同轮查询相同 IP 时复用请求；仅接受返回 IP 与实际探测地址一致的数据。若接口限流、跨域限制或缺少字段，保留成功检测的出口 IP 并标注缺失信息。
+
+国内探针使用自建阿里云 ESA 边缘函数 `https://ip-check.hsinyaoliu.top`，返回 `{"ip":"..."}` JSON。2026-12-26 用户以 curl 分别验证 IPv4 与 IPv6，所列 16 个 IPv4 和 6 个 IPv6 DNS 入口经 IP 归属查询均为中国大陆电信网络。DNS 调度和 GeoIP 库会变化，实际是否命中 `GEOIP,CN,DIRECT` 仍需在代理客户端验证；旧的 IPIP、RenFei、yinghualuo 专用规则不再影响本站国内探针（它们未被作为自动备用）。浏览器 Fetch 无法强制指定双栈域名的连接协议，所以默认仅请求一次并显示实际返回的地址类型；不能保证同时得到 IPv4 与 IPv6。将来如有单栈专用入口，可配置两个独立国内目标，分别设置 `family: 4` 和 `family: 6`。
 
 ## 自定义 / Configuration
 
@@ -53,7 +55,7 @@ egress/
   url: "https://www.science.org/cdn-cgi/trace", type: "trace" }
 ```
 
-指定节点默认使用独立的 IPv4 纯文本接口。若更换为 JSON，设置 `type: "json"` 并按需要设置 `ipPath`；如启用 IPv6，调整或删除 `family: 4`。检测接口必须采用 HTTPS 并支持 CORS。请在自己的代理客户端按照检测目标域名设置相应分流规则。
+指定节点使用相互独立的 IPv4 与 IPv6 纯文本接口（`custom4`、`custom6`），同时检测并合并展示。若更换为 JSON，设置 `type: "json"` 并按需要设置 `ipPath`；保留相应的 `family: 4` / `family: 6` 校验，避免误把另一种地址显示为成功。在代理客户端为 `4.ident.me` 与 `6.ident.me` 同时指定所需分流规则，或使用 `ident.me` 的域名后缀规则。目标节点需要具有相应协议的公网出口。检测接口必须采用 HTTPS 并支持 CORS。
 
 `CONFIG.autoRefreshMs` 默认值为 120000 毫秒；`CONFIG.retryDelayMs` 为 2500 毫秒。
 
