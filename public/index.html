@@ -120,8 +120,8 @@ main{max-width:1240px}
 .group-results .protocol .bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 .group-results .protocol .asn{margin-bottom:12px}
 .group-results .protocol .top{min-height:18px;margin-bottom:10px;align-items:center}
-.group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="4"],.group-results .protocol[data-id="custom4"] .address{font-size:clamp(27px,3.2vw,36px);line-height:1.22}
-.group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="6"],.group-results .protocol[data-id="custom6"] .address{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
+.group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address{font-size:clamp(27px,3.2vw,36px);line-height:1.22}
+.group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
 .special-grid>.card:not([data-id="custom"]){min-height:216px}
 .special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(27px,3.2vw,36px)}
 .special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
@@ -138,8 +138,8 @@ main{max-width:1240px}
  .special-grid>.card:not([data-id="custom"]){min-height:0}
  .special-grid>.card[data-id="custom"] .group-results{grid-template-columns:minmax(0,1fr);gap:10px}
  .group-results .protocol{padding:15px}
- .group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="4"],.group-results .protocol[data-id="custom4"] .address,.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(26px,7vw,34px)}
- .group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="6"],.group-results .protocol[data-id="custom6"] .address,.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}
+ .group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address,.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(26px,7vw,34px)}
+ .group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address,.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}
 }
 @media(max-width:360px){.card-grid>.card{padding:14px}.group-results .protocol{padding:12px}}
 </style>
@@ -162,7 +162,7 @@ main{max-width:1240px}
   </section>
 </div>
 
-<footer><span>各接口由浏览器直接请求；国内自建 ESA 双栈入口只显示浏览器实际使用的协议；DNS 入口可能随地区变化。归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测不代表订阅权限。</span><span lang="en">Browser-side probes. The domestic ESA dual-stack probe reports the protocol actually used; DNS endpoints may vary by region. Detected IPs are sent to third-party metadata services. Route-specific results do not establish subscription access.</span></footer>
+<footer><span>各接口由浏览器直接请求；国内双栈接口按顺序自动备用；请将三个检测域名配置为直连。归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测不代表订阅权限。</span><span lang="en">Browser-side probes. Domestic dual-stack probes use ordered fallback endpoints; route all three services directly. Detected IPs are sent to third-party metadata services. Route-specific results do not establish subscription access.</span></footer>
 </main>
 <script>
 "use strict";
@@ -179,9 +179,18 @@ const CONFIG = {
   retryDelayMs: 2500, // 失败后等待并自动重试一次
   autoRefreshMs: 120000, // 自动刷新间隔（毫秒）
   targets: [
-    // 自建 ESA 双栈入口：浏览器自行选择连接协议；不强制 family，也不请求任何旧国内接口。
-    // 将来若有 IPv4-only / IPv6-only 独立入口，可改回两个目标并分别设置 family:4 / family:6。
-    { id: "domesticAuto", title: "国内 IP", english:"Domestic IP", group:"domestic", url: "https://ip-check.hsinyaoliu.top", type: "json" },
+    // 国内独立双栈检测：三个服务均需在代理规则中明确直连，逐个尝试，第一个有效同协议结果即停止。
+    // 不使用自建 ESA 双栈域名，因为浏览器无法指定连接协议。
+    { id: "domestic4", title: "国内 IPv4", english:"Domestic IPv4", group:"domestic", url: "https://v4.yinghualuo.cn/bejson", type: "yinghualuo", family: 4,
+      fallbacks: [
+        { url: "https://ipv4.renfei.net", type: "renfei" },
+        { url: "https://4.ident.me", type: "text" }
+      ] },
+    { id: "domestic6", title: "国内 IPv6", english:"Domestic IPv6", group:"domestic", url: "https://v6.yinghualuo.cn/bejson", type: "yinghualuo", family: 6,
+      fallbacks: [
+        { url: "https://ipv6.renfei.net", type: "renfei" },
+        { url: "https://6.ident.me", type: "text" }
+      ] },
     { id: "international", title: "国外 IPv4", english:"International IPv4", url: "https://api.ipify.org?format=json", type: "json", family: 4, group:"foreign" },
     { id: "international6", title: "国外 IPv6", english:"International IPv6", url: "https://api6.ipify.org?format=json", type: "json", family: 6, group:"foreign" },
     { id: "chatgpt", title: "AIGC 出站 IP 检测", english:"AIGC Egress IP", url: "https://chatgpt.com/cdn-cgi/trace", type: "trace" },
