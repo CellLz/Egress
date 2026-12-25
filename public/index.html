@@ -120,8 +120,8 @@ main{max-width:1240px}
 .group-results .protocol .bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 .group-results .protocol .asn{margin-bottom:12px}
 .group-results .protocol .top{min-height:18px;margin-bottom:10px;align-items:center}
-.group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address{font-size:clamp(27px,3.2vw,36px);line-height:1.22}
-.group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
+.group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="4"],.group-results .protocol[data-id="custom4"] .address{font-size:clamp(27px,3.2vw,36px);line-height:1.22}
+.group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="6"],.group-results .protocol[data-id="custom6"] .address{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
 .special-grid>.card:not([data-id="custom"]){min-height:216px}
 .special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(27px,3.2vw,36px)}
 .special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,2.3vw,24px);line-height:1.35;letter-spacing:-.045em}
@@ -138,8 +138,8 @@ main{max-width:1240px}
  .special-grid>.card:not([data-id="custom"]){min-height:0}
  .special-grid>.card[data-id="custom"] .group-results{grid-template-columns:minmax(0,1fr);gap:10px}
  .group-results .protocol{padding:15px}
- .group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="custom4"] .address,.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(26px,7vw,34px)}
- .group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="custom6"] .address,.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}
+ .group-results .protocol[data-id="international"] .address,.group-results .protocol[data-id="domestic4"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="4"],.group-results .protocol[data-id="custom4"] .address,.special-grid>.card:not([data-id="custom"])>.address{font-size:clamp(26px,7vw,34px)}
+ .group-results .protocol[data-id="international6"] .address,.group-results .protocol[data-id="domestic6"] .address,.group-results .protocol[data-id="domesticAuto"] .address[data-family="6"],.group-results .protocol[data-id="custom6"] .address,.special-grid>.card:not([data-id="custom"])>.address[data-family="6"]{font-size:clamp(18px,4.8vw,24px)}
 }
 @media(max-width:360px){.card-grid>.card{padding:14px}.group-results .protocol{padding:12px}}
 </style>
@@ -162,14 +162,14 @@ main{max-width:1240px}
   </section>
 </div>
 
-<footer><span>各接口由浏览器直接请求；归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测仅代表对应域名出口，不代表订阅权限。</span><span lang="en">Browser-side probes. Detected IPs are sent to third-party metadata services. Route-specific results reflect the tested host only, not subscription access.</span></footer>
+<footer><span>各接口由浏览器直接请求；国内自建 ESA 双栈入口只显示浏览器实际使用的协议；DNS 入口可能随地区变化。归属地与 ASN 查询会将检测到的 IP 发送至第三方数据接口。专项检测不代表订阅权限。</span><span lang="en">Browser-side probes. The domestic ESA dual-stack probe reports the protocol actually used; DNS endpoints may vary by region. Detected IPs are sent to third-party metadata services. Route-specific results do not establish subscription access.</span></footer>
 </main>
 <script>
 "use strict";
 /* ===================== 用户配置区 =====================
  * 国内项目可配置 fallbacks，仅接受相应地址类型，显示实际成功的域名。
  * type: ipip (IPIP JSON), json (普通 JSON: ip 字段),
- *       renfei (RenFei JSON), trace (Cloudflare cdn-cgi/trace), text (纯文本 IP)
+ *       renfei (RenFei JSON), yinghualuo (bejson), trace (Cloudflare cdn-cgi/trace), text (纯文本 IP)
  * 自定义 JSON 可设置 ipPath: "data.ip"；如需解析归属地可指定 parse 函数。
  * 所有检测地址必须 HTTPS、允许跨域读取 (CORS)，且响应直接包含请求出口 IP。
  * 不支持通过普通网页内容、图片请求或 no-cors 响应推断 IP。
@@ -179,10 +179,9 @@ const CONFIG = {
   retryDelayMs: 2500, // 失败后等待并自动重试一次
   autoRefreshMs: 120000, // 自动刷新间隔（毫秒）
   targets: [
-    { id: "domestic4", title: "国内 IPv4", english:"Domestic IPv4", group:"domestic", url: "https://myip4.ipip.net/json", type: "ipip", family: 4,
-      fallbacks: [{url:"https://ipv4.renfei.net",type:"renfei"}] },
-    { id: "domestic6", title: "国内 IPv6", english:"Domestic IPv6", group:"domestic", url: "https://ipv6.renfei.net", type: "renfei", family: 6,
-      fallbacks: [{url:"https://myip6.ipip.net/json",type:"ipip"},{url:"https://myip.ipip.net/json",type:"ipip"}] },
+    // 自建 ESA 双栈入口：浏览器自行选择连接协议；不强制 family，也不请求任何旧国内接口。
+    // 将来若有 IPv4-only / IPv6-only 独立入口，可改回两个目标并分别设置 family:4 / family:6。
+    { id: "domesticAuto", title: "国内 IP", english:"Domestic IP", group:"domestic", url: "https://ip-check.hsinyaoliu.top", type: "json" },
     { id: "international", title: "国外 IPv4", english:"International IPv4", url: "https://api.ipify.org?format=json", type: "json", family: 4, group:"foreign" },
     { id: "international6", title: "国外 IPv6", english:"International IPv6", url: "https://api6.ipify.org?format=json", type: "json", family: 6, group:"foreign" },
     { id: "chatgpt", title: "AIGC 出站 IP 检测", english:"AIGC Egress IP", url: "https://chatgpt.com/cdn-cgi/trace", type: "trace" },
@@ -255,6 +254,12 @@ function parseTarget(raw, t) {
     return {ip:normalizedIP(j.clientIP||j.ip),location:unique([countryName(l.countryCode)||l.countryName,l.region,l.city]).join(" · "),network:string(l.line||l.isp)};
   }
   const j = JSON.parse(raw);
+  if (t.type === "yinghualuo") {
+    // 接口自带的归属地用于第三方 ASN/归属地查询失败时补充；优先采用现有精确 IP 查询。
+    const network=string(j.isp), rawLocation=string(j.location), area=string(j.area);
+    const location=network&&rawLocation.endsWith(network)?rawLocation.slice(0,-network.length).trim():rawLocation;
+    return {ip:normalizedIP(j.ip),fallbackLocation:location||area,fallbackNetwork:network};
+  }
   if (t.type === "ipip") {
     if (j.ret !== undefined && j.ret !== "ok") throw new Error("IPIP 接口返回错误 · IPIP error");
     const location = Array.isArray(j.data?.location) ? j.data.location : [];
@@ -384,7 +389,8 @@ for(const [id,labels] of Object.entries(GROUP_LABELS)){
     message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功。可能受 GFW、分流异常或接口故障影响。"),elem("p","en","Both probes failed. Possible GFW filtering, routing or endpoint issue."));
   }else{
     const heading=elem("strong","",id==="custom"?"指定节点出口暂不可用":"国内出口暂不可用");heading.append(elem("span","en",id==="custom"?"Custom route probes unavailable":"Domestic probes unavailable"));
-    message.append(heading,elem("p","","IPv4 和 IPv6 均未检测成功，请检查网络后重测。"),elem("p","en","Both probes failed. Check the connection and retry."));
+    const single=targets.length===1&&!targets[0].family;
+    message.append(heading,elem("p","",single?"自建接口未能读取，请检查网络后重测。":"IPv4 和 IPv6 均未检测成功，请检查网络后重测。"),elem("p","en",single?"The endpoint could not be read. Check the connection and retry.":"Both probes failed. Check the connection and retry."));
   }
   warning.append(icon,message);
   const diagnostics=elem("details","group-diagnostics");diagnostics.hidden=true;
@@ -423,7 +429,8 @@ for(const t of CONFIG.targets){
   card.dataset.id=t.id;
   const source=makeLink(new URL(t.url).hostname+" ↗",t.url);
   const retry=elem("button","retry","重测 · Retry");retry.type="button";retry.setAttribute("aria-label","重测 "+t.title+" / Retry "+(t.english||t.title));
-  actions.append(retry);top.append(grouped?elem("h3","","IPv"+t.family):bilingualHeading("h2",t.title,t.english||"IP probe"));
+  const protocolHeading=grouped?elem("h3","",t.family?"IPv"+t.family:"IPv4 / IPv6"):null;
+  actions.append(retry);top.append(protocolHeading||bilingualHeading("h2",t.title,t.english||"IP probe"));
   if(!grouped)top.append(actions);
   const address=elem("div","address","—"),details=elem("div","details"),network=elem("div","network"),asn=elem("div","asn");
   const status=elem("span","status","待检测 · Pending");
@@ -451,7 +458,7 @@ for(const t of CONFIG.targets){
   manual.append(links,input,button);card.append(manual);
   if(grouped){if(!g.mounted){$(grouped==="custom"?"special-cards":"general-cards").append(g.card);g.mounted=true}g.diagBody.append(card);card.hidden=true}
   else $("special-cards").append(card);
-  views.set(t.id,{card,status,warning,address,details,network,asn,manual,source,retry,button,busy:false,grouped});
+  views.set(t.id,{card,status,warning,address,details,network,asn,manual,source,retry,button,busy:false,grouped,protocolHeading});
   retry.onclick=()=>{geoCache=new Map();return check(t)};
 }
 for(const id of groups.keys())renderGroup(id);
@@ -459,6 +466,7 @@ async function showResult(t,result,prefix=""){
   const v=views.get(t.id), round=v.round;
   if(result.traceHost && result.traceHost!==new URL(t.url).hostname)throw new Error("trace 域名不一致 · Trace host mismatch");
   v.address.textContent=result.ip||"未返回 IP · No IP";v.address.dataset.error="false";v.address.dataset.family=result.ip?.includes(":")?"6":"4";
+  if(v.protocolHeading&&!t.family)v.protocolHeading.textContent="IPv"+v.address.dataset.family;
   const location=t.type==="trace"&&result.loc?region(result.loc):result.location;
   v.details.textContent=prefix+(location||"查询归属地… · Looking up location…");
   v.network.textContent=result.network?("运营商 / Network · "+result.network):"查询网络信息… · Looking up network…";
@@ -466,8 +474,8 @@ async function showResult(t,result,prefix=""){
   // 所有成功的 IP 都查询 ASN，包括已有国家或运营商的国内及 trace 接口。
   const geo=await lookupGeo(result.ip);
   if(round!==v.round)return;
-  v.details.textContent=prefix+(location||geo?.location||"归属地暂不可用 · Location unavailable");
-  const network=result.network||geo?.network||"";
+  v.details.textContent=prefix+(location||geo?.location||result.fallbackLocation||"归属地暂不可用 · Location unavailable");
+  const network=result.network||geo?.network||result.fallbackNetwork||"";
   v.network.textContent=network?("运营商 / Network · "+network):"运营商/机构未获取 · Network unavailable";
   const targetASN=normalizedASN(result.asn);
   const effectiveASN=targetASN||geo?.asn;
@@ -480,6 +488,7 @@ async function check(t){
   v.busy=true;v.retry.disabled=true;v.retry.textContent="检测中… · Probing…";v.button.disabled=true;
   v.round=Symbol();state(v,"loading","正在检测 · Probing");
   v.address.textContent="检测中… · Probing…";v.address.dataset.error="false";delete v.address.dataset.family;v.details.textContent="";v.network.textContent="";v.asn.textContent="";
+  if(v.protocolHeading&&!t.family)v.protocolHeading.textContent="IPv4 / IPv6";
   v.manual.hidden=true;v.manual.open=false;v.warning.hidden=true;
   sourceLabel(v,t);
   v.pending=(async()=>{
